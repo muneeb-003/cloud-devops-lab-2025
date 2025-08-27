@@ -1,0 +1,15 @@
+- name: Configure bastion and app servers
+  hosts: all
+  become: true
+  vars_files:
+    - ../vault/secrets.yml
+
+  pre_tasks:
+    - name: Ensure Python present (for very fresh AMIs)
+      raw: test -e /usr/bin/python3 || (apt-get update -y && apt-get install -y python3)
+      changed_when: false
+
+  roles:
+    - role: common
+    - role: docker
+    - role: security

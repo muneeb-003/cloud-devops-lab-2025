@@ -1,0 +1,76 @@
+# roles/common/tasks/main.yml
+- name: Ensure base packages
+  apt:
+    name:
+      - python3
+      - python3-venv
+      - python3-pip
+      - git
+    update_cache: true
+  when: ansible_os_family == "Debian"
+
+- name: Create devops user
+  ansible.builtin.user:
+    name: "{{ devops_user }}"
+    groups: sudo
+    append: true
+    shell: /bin/bash
+    create_home: true
+  register: devops_user_result
+  # user module docs: :contentReference[oaicite:1]{index=1}
+
+- name: Add authorized key for devops
+  ansible.builtin.authorized_key:
+    user: "{{ devops_user }}"
+    key: "{{ devops_pubkey }}"
+
+- name: Ensure passwordless sudo for devops
+  copy:
+    dest: "/etc/sudoers.d/99-{{ devops_user }}"
+    content: "{{ devops_user }} ALL=(ALL) NOPASSWD:ALL\n"
+    mode: "0440"
+
+- name: Disable root SSH login safely
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^PermitRootLogin'
+    line: 'PermitRootLogin no'
+    create: no
+    backrefs: no
+  notify: Restart sshd
+  # Why regexp (don’t just append): SSH uses the first match in the file. :contentReference[oaicite:2]{index=2}
+
+- name: Ensure PubkeyAuthentication on
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^PubkeyAuthentication'
+    line: 'PubkeyAuthentication yes'
+  notify: Restart sshd
+
+- name: Ensure PasswordAuthentication off
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^PasswordAuthentication'
+    line: 'PasswordAuthentication no'
+  notify: Restart sshd
+
+- name: Ensure sshd running and enabled
+  service:
+    name: ssh
+    state: started
+    enabled: true
+
+- name: Read Jenkins secrets from SSM (username)
+  set_fact:
+    jenkins_user: "{{ lookup('amazon.aws.ssm_parameter', jenkins_ssm_user, region=region, decrypt=True) }}"
+
+- name: Read Jenkins secrets from SSM (token)
+  set_fact:
+    jenkins_token: "{{ lookup('amazon.aws.ssm_parameter', jenkins_ssm_token, region=region, decrypt=True) }}"
+  # Lookup plugin docs (amazon.aws.ssm_parameter): :contentReference[oaicite:3]{index=3}
+
+# handlers
+- name: Restart sshd
+  service:
+    name: ssh
+    state: restarted

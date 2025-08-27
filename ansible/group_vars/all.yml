@@ -1,0 +1,11 @@
+region: eu-north-1
+
+# choose "ufw" or "fail2ban" (start simple with ufw)
+firewall: "ufw"
+
+devops_user: "devops"
+devops_pubkey: "PASTE_YOUR_PUBLIC_KEY_HERE"
+
+# SSM parameter names for Jenkins creds (you’ll create them in step 3)
+jenkins_ssm_user: "/jenkins/admin/username"
+jenkins_ssm_token: "/jenkins/admin/token"
