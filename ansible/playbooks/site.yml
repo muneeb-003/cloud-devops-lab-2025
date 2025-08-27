@@ -2,7 +2,9 @@
   hosts: all
   become: true
   vars_files:
-    - ../vault/secrets.yml
+    - ../group_vars/all.yml
+    - ../group_vars/all/vault.yml
+
 
   pre_tasks:
     - name: Ensure Python present (for very fresh AMIs)

@@ -37,40 +37,40 @@
     line: 'PermitRootLogin no'
     create: no
     backrefs: no
-  notify: Restart sshd
-  # Why regexp (don’t just append): SSH uses the first match in the file. :contentReference[oaicite:2]{index=2}
+  notify: Restart ssh
 
 - name: Ensure PubkeyAuthentication on
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config
     regexp: '^PubkeyAuthentication'
     line: 'PubkeyAuthentication yes'
-  notify: Restart sshd
+  notify: Restart ssh
 
 - name: Ensure PasswordAuthentication off
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config
     regexp: '^PasswordAuthentication'
     line: 'PasswordAuthentication no'
-  notify: Restart sshd
+  notify: Restart ssh
 
-- name: Ensure sshd running and enabled
+
+- name: Ensure ssh running and enabled
   service:
     name: ssh
     state: started
     enabled: true
 
-- name: Read Jenkins secrets from SSM (username)
-  set_fact:
-    jenkins_user: "{{ lookup('amazon.aws.ssm_parameter', jenkins_ssm_user, region=region, decrypt=True) }}"
+# - name: Read Jenkins secrets from SSM (username)
+#   set_fact:
+#     jenkins_user: "{{ lookup('amazon.aws.ssm_parameter', jenkins_ssm_user, region=region, decrypt=True) }}"
 
-- name: Read Jenkins secrets from SSM (token)
-  set_fact:
-    jenkins_token: "{{ lookup('amazon.aws.ssm_parameter', jenkins_ssm_token, region=region, decrypt=True) }}"
-  # Lookup plugin docs (amazon.aws.ssm_parameter): :contentReference[oaicite:3]{index=3}
+# - name: Read Jenkins secrets from SSM (token)
+#   set_fact:
+#     jenkins_token: "{{ lookup('amazon.aws.ssm_parameter', jenkins_ssm_token, region=region, decrypt=True) }}"
+#   # Lookup plugin docs (amazon.aws.ssm_parameter): :contentReference[oaicite:3]{index=3}
 
 # handlers
-- name: Restart sshd
+- name: Restart ssh
   service:
     name: ssh
     state: restarted
