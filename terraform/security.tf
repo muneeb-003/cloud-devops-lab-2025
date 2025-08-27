@@ -8,7 +8,7 @@ resource "aws_security_group" "bastion_sg" {
     to_port     = 22
     protocol    = "tcp"
     # cidr_blocks = ["203.130.22.162/32"] # R get public ip using curl ifconfig.me
-    # cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = ["0.0.0.0/0"]
   }
 
   egress {
