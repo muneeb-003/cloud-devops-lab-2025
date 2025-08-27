@@ -60,14 +60,23 @@
     state: started
     enabled: true
 
-# - name: Read Jenkins secrets from SSM (username)
-#   set_fact:
-#     jenkins_user: "{{ lookup('amazon.aws.ssm_parameter', jenkins_ssm_user, region=region, decrypt=True) }}"
+- name: Ensure Jenkins directory exists
+  file:
+    path: /etc/jenkins
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
 
-# - name: Read Jenkins secrets from SSM (token)
-#   set_fact:
-#     jenkins_token: "{{ lookup('amazon.aws.ssm_parameter', jenkins_ssm_token, region=region, decrypt=True) }}"
-#   # Lookup plugin docs (amazon.aws.ssm_parameter): :contentReference[oaicite:3]{index=3}
+- name: Fetch Jenkins credentials from SSM
+  copy:
+    dest: "/etc/jenkins/credentials.env"
+    content: |
+      JENKINS_USER={{ lookup('aws_ssm', jenkins_user_ssm, region=region) }}
+      JENKINS_PASSWORD={{ lookup('aws_ssm', jenkins_password_ssm, region=region, decrypt=True) }}
+    owner: root
+    group: root
+    mode: '0600'
 
 # handlers
 - name: Restart ssh
