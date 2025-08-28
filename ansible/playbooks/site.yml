@@ -1,10 +1,9 @@
-- name: Configure bastion and app servers
-  hosts: all
+- name: Configure bastion host
+  hosts: bastion
   become: true
   vars_files:
     - ../group_vars/all.yml
     - ../group_vars/all/vault.yml
-
 
   pre_tasks:
     - name: Ensure Python present (for very fresh AMIs)
@@ -13,5 +12,25 @@
 
   roles:
     - role: common
-    - role: docker
+    - role: docker   # so Nginx runs in a container if needed
     - role: security
+    - role: nginx    # custom role to template nginx.conf using bastion_public_ip + app_private_ip
+
+
+- name: Configure app server
+  hosts: app
+  become: true
+  vars_files:
+    - ../group_vars/all.yml
+    - ../group_vars/all/vault.yml
+
+  pre_tasks:
+    - name: Ensure Python present (for very fresh AMIs)
+      raw: test -e /usr/bin/python3 || (apt-get update -y && apt-get install -y python3)
+      changed_when: false
+
+  roles:
+    - role: common
+    - role: docker   # docker + docker-compose
+    - role: security
+    - role: stack  # this role drops prometheus.yml, docker-compose.yml, and brings up stack

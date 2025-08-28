@@ -1,0 +1,53 @@
+---
+- name: Update apt cache
+  apt:
+    update_cache: yes
+  become: true
+
+- name: Install nginx
+  apt:
+    name: nginx
+    state: present
+  become: true
+
+- name: Ensure nginx is started and enabled
+  systemd:
+    name: nginx
+    state: started
+    enabled: yes
+  become: true
+
+- name: Remove default nginx site
+  file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  become: true
+
+- name: Copy nginx configuration
+  template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/sites-available/devops-stack
+    owner: root
+    group: root
+    mode: '0644'
+  become: true
+
+- name: Enable devops-stack nginx site
+  file:
+    src: /etc/nginx/sites-available/devops-stack
+    dest: /etc/nginx/sites-enabled/devops-stack
+    state: link
+  become: true
+
+- name: Test nginx configuration
+  command: nginx -t
+  become: true
+  register: nginx_test
+  changed_when: false
+
+- name: Reload nginx if configuration is valid
+  systemd:
+    name: nginx
+    state: reloaded
+  become: true
+  when: nginx_test.rc == 0

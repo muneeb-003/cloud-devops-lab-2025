@@ -1,0 +1,47 @@
+---
+- name: Ensure project dir exists
+  file:
+    path: "{{ devops_stack_dir }}"
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: '0755'
+
+- name: Ensure prometheus dir exists
+  file:
+    path: "{{ devops_stack_dir }}/prometheus"
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: '0755'
+
+- name: Copy prometheus.yml
+  template:
+    src: prometheus.yml.j2
+    dest: "{{ devops_stack_dir }}/prometheus/prometheus.yml"
+    owner: ubuntu
+    group: ubuntu
+    mode: '0644'
+
+- name: Copy docker-compose.yml for stack
+  template:
+    src: docker-compose.yml.j2
+    dest: "{{ devops_stack_dir }}/docker-compose.yml"
+    owner: ubuntu
+    group: ubuntu
+    mode: '0644'
+
+- name: Ensure docker compose plugin present (apt)
+  apt:
+    name: docker-compose-plugin
+    state: present
+    update_cache: true
+  become: true
+
+- name: Start docker compose stack
+  command: docker compose up -d
+  args:
+    chdir: "{{ devops_stack_dir }}"
+  register: compose_up
+  changed_when: compose_up.rc == 0 and "'Starting' in compose_up.stdout or compose_up.stdout == ''"
+  # We accept stdout empty as success on subsequent runs

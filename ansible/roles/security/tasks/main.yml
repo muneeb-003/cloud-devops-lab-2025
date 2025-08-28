@@ -1,33 +1,88 @@
-# roles/security/tasks/main.yml
-- name: Install UFW
-  apt: { name: ufw, update_cache: true }
-  when: firewall == "ufw"
+# # roles/security/tasks/main.yml
+# - name: Install UFW
+#   apt: { name: ufw, update_cache: true }
+#   when: firewall == "ufw"
 
-- name: Default deny incoming, allow outgoing
+# - name: Default deny incoming, allow outgoing
+#   community.general.ufw:
+#     state: enabled
+#     policy: deny
+#     direction: incoming
+#   when: firewall == "ufw"
+
+# - name: Allow SSH (rate limited)
+#   community.general.ufw:
+#     rule: limit
+#     port: "22"
+#     proto: tcp
+#   when: firewall == "ufw"
+
+# # Example: open your app port (change 80/443 if needed)
+# - name: Allow HTTP
+#   community.general.ufw:
+#     rule: allow
+#     port: "80"
+#     proto: tcp
+#   when: firewall == "ufw"
+
+# - name: Allow HTTPS
+#   community.general.ufw:
+#     rule: allow
+#     port: "443"
+#     proto: tcp
+#   when: firewall == "ufw"
+---
+# roles/security/tasks/main.yml
+
+- name: Install UFW
+  apt:
+    name: ufw
+    state: present
+    update_cache: true
+
+- name: Enable UFW with default deny incoming
   community.general.ufw:
     state: enabled
     policy: deny
     direction: incoming
-  when: firewall == "ufw"
 
-- name: Allow SSH (rate limited)
+# ==============================
+# Bastion rules
+# ==============================
+- name: Allow SSH on bastion
   community.general.ufw:
     rule: limit
     port: "22"
     proto: tcp
-  when: firewall == "ufw"
+  when: inventory_hostname in groups['bastion']
 
-# Example: open your app port (change 80/443 if needed)
-- name: Allow HTTP
+- name: Allow HTTP/HTTPS on bastion
   community.general.ufw:
     rule: allow
-    port: "80"
+    port: "{{ item }}"
     proto: tcp
-  when: firewall == "ufw"
+  with_items: [80, 443]
+  when: inventory_hostname in groups['bastion']
 
-- name: Allow HTTPS
+# ==============================
+# App rules
+# ==============================
+- name: Allow SSH on app (only from bastion)
   community.general.ufw:
     rule: allow
-    port: "443"
+    port: "22"
     proto: tcp
-  when: firewall == "ufw"
+    src: "{{ hostvars[groups['bastion'][0]].ansible_host }}"
+  when: inventory_hostname in groups['app']
+
+- name: Allow Jenkins/Sonar/Grafana ports (only from bastion)
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+    src: "{{ hostvars[groups['bastion'][0]].ansible_host }}"
+  with_items:
+    - 8080   # Jenkins
+    - 9000   # SonarQube
+    - 3000   # Grafana
+  when: inventory_hostname in groups['app']
