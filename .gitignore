@@ -1,10 +1,48 @@
+# ----------------------
 # Terraform
+# ----------------------
+# Local .terraform directories
 .terraform/
+
+# State files (sensitive, never commit)
 *.tfstate
 *.tfstate.*
+
+# Variable files (can contain secrets)
 *.tfvars
+
+# Terraform plan files (outputs of `terraform plan`)
 *.tfplan
+
+# Lock file (can be regenerated, not always needed in repo)
 .terraform.lock.hcl
 
+# Crash logs
+crash.log
+
+# ----------------------
+# Ansible
+# ----------------------
+# Ignore Ansible retry files
+*.retry
+
+# Ignore sensitive vault files (if any)
+*.vault.yml
+
+# Local .ansible cache
 .ansible/
 
+# ----------------------
+# General
+# ----------------------
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Editor settings
+.vscode/
+.idea/
+
+# Python cache (if using Ansible plugins/modules in Python)
+__pycache__/
+*.pyc
