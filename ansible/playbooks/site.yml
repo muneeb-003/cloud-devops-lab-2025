@@ -14,7 +14,7 @@
     - role: common
     - role: docker   # so Nginx runs in a container if needed
     - role: security
-    - role: nginx    # custom role to template nginx.conf using bastion_public_ip + app_private_ip
+    - role: nginx    
 
 
 - name: Configure app server

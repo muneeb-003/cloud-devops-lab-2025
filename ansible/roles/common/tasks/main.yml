@@ -17,7 +17,7 @@
     shell: /bin/bash
     create_home: true
   register: devops_user_result
-  # user module docs: :contentReference[oaicite:1]{index=1}
+
 
 - name: Add authorized key for devops
   ansible.builtin.authorized_key:

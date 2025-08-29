@@ -22,11 +22,20 @@ data "aws_ami" "ubuntu" {
 }
 
 resource "aws_instance" "bastion" {
-  ami                    = data.aws_ami.ubuntu.id
-  instance_type          = "t3.small"
-  subnet_id              = aws_subnet.public.id
+  ami = data.aws_ami.ubuntu.id
+  
+  instance_type = "t3.small"
+  
+  # Place in public subnet for internet accessibility
+  # This allows external users to connect to the bastion host
+  subnet_id = aws_subnet.public.id
+  
+  # Apply bastion security group
+  # This controls which ports are open and accessible
   vpc_security_group_ids = [aws_security_group.bastion_sg.id]
-  key_name               = "ec2-lab"
+  
+  # SSH key pair for authentication
+  key_name = "ec2-lab"
 
   tags = {
     Name = "lab-bastion"
@@ -34,11 +43,19 @@ resource "aws_instance" "bastion" {
 }
 
 resource "aws_instance" "app" {
-  ami                    = data.aws_ami.ubuntu.id
-  instance_type          = "m7i-flex.large"
-  subnet_id              = aws_subnet.private.id
+  ami = data.aws_ami.ubuntu.id
+  
+
+  instance_type = "m7i-flex.large"
+  
+  # Place in private subnet for security
+  # This prevents direct internet access while allowing outbound connections via NAT Gateway
+  subnet_id = aws_subnet.private.id
+  
   vpc_security_group_ids = [aws_security_group.app_sg.id]
-  key_name               = "ec2-lab"
+  
+  # SSH key pair for authentication
+  key_name = "ec2-lab"
 
   tags = {
     Name = "lab-app"
